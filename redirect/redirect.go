@@ -75,11 +75,11 @@ func HTTPSOrLoopback(rawURL string) error {
 // IPv4-mapped loopback such as ::ffff:127.0.0.1 (a zone is refused).
 //
 // A name is never loopback here, "localhost" and names under ".localhost"
-// included. RFC 6761 section 6.3 lets an application treat them as loopback
-// only when it also guarantees they resolve so, and says a resolver, not the
-// application, answers for them: a name read from the network can resolve
-// anywhere. RFC 8252 section 8.3 asks for the IP literal and calls the name
-// "localhost" NOT RECOMMENDED for the same reason.
+// included. RFC 6761 section 6.3 item 2 only says an application MAY
+// recognize localhost names as special or MAY pass them to name resolution
+// APIs; it sets no condition. The refusal is a stricter choice, made on RFC
+// 8252 section 8.3: it asks for the IP literal and calls the name "localhost"
+// NOT RECOMMENDED, because a name read from the network can resolve anywhere.
 //
 // It never matches a string prefix: 127.evil.example is somebody's DNS name.
 // A form no resolver reads as an address, 0x7f.1 or 127.1 or a decimal

@@ -145,7 +145,7 @@ func TestCheckRedirect(t *testing.T) {
 		ok   bool
 	}{
 		{"https to https", "https://example.com/next", 1, true},
-		{"https to loopback http", "http://127.0.0.1:1/x", 1, true},
+		{"no previous request known", "http://127.0.0.1:1/x", 1, true},
 		{"https to http", "http://example.com/x", 1, false},
 		{"https to a DNS name that starts with 127", "http://127.evil.example/", 1, false},
 		{"https to another scheme", "ftp://example.com/", 1, false},

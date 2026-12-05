@@ -5,7 +5,7 @@
 Two behaviour changes in `redirect`, both refusals:
 
 - `Loopback` accepts IP literals only. `localhost` and names under `.localhost`
-  are refused: RFC 6761 section 6.3 leaves them to the resolver, and RFC 8252
+  are refused: RFC 6761 section 6.3 only says an application MAY recognize them, and RFC 8252
   section 8.3 asks for `127.0.0.1` or `[::1]`. A caller that used
   `http://localhost:...` must use the IP literal.
 - `CheckRedirect` refuses a redirect from https to http, loopback included.
