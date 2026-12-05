@@ -13,24 +13,13 @@ func TestLoopback(t *testing.T) {
 		host string
 		want bool
 	}{
-		{"localhost", true},
-		{"LOCALHOST", true},
-		{"LocalHost", true},
-		{"localhost.", true},
-		{"app.localhost", true},
-		{"a.b.localhost.", true},
-		{"A_b-1.LOCALHOST", true},
-		{"a.localhost", true},
-		{"z.localhost", true},
-		{"0.localhost", true},
-		{"9.localhost", true},
-		{"Z.localhost", true},
-		{"`.localhost", false}, // 'a' - 1
-		{"{.localhost", false}, // 'z' + 1
-		{"/.localhost", false}, // '0' - 1
-		{":.localhost", false}, // '9' + 1
-		{"@.localhost", false}, // 'A' - 1
-		{"[.localhost", false}, // 'Z' + 1
+		// Names are never loopback (RFC 6761 section 6.3, RFC 8252 section 8.3).
+		{"localhost", false},
+		{"LOCALHOST", false},
+		{"localhost.", false},
+		{"app.localhost", false},
+		{"a.b.localhost.", false},
+		{"A_b-1.LOCALHOST", false},
 		{"a.é.localhost", false},
 		{"localhost.é", false},
 		{"127.0.0.1", true},
@@ -84,14 +73,14 @@ func TestHTTPSOrLoopback(t *testing.T) {
 		{"https://example.com:8443/x?y=z#f", true},
 		{"HTTPS://Example.com/", true},
 		{"https://127.evil.example/", true}, // https needs no loopback
-		{"http://localhost", true},
-		{"http://localhost:8080/x", true},
+		{"http://localhost", false},
+		{"http://localhost:8080/x", false},
 		{"http://127.0.0.1:9/x", true},
 		{"http://[::1]:9/x", true},
 		{"http://[::ffff:127.0.0.1]:9/x", true},
-		{"http://app.localhost/", true},
-		{"http://LOCALHOST./", true},
-		{"http://evil.example@localhost/", true}, // what follows the last @ is the host Go dials
+		{"http://app.localhost/", false},
+		{"http://LOCALHOST./", false},
+		{"http://evil.example@127.0.0.1/", true}, // what follows the last @ is the host Go dials
 
 		{"", false},
 		{"http", false},
@@ -171,6 +160,26 @@ func TestCheckRedirect(t *testing.T) {
 	}
 	if CheckRedirect(nil, nil) == nil || CheckRedirect(&http.Request{}, nil) == nil {
 		t.Error("a redirect with no URL was followed")
+	}
+}
+
+// A hop from https to loopback http is a downgrade and is refused; http to
+// loopback http and https to https are not.
+func TestCheckRedirectRefusesDowngradeToLoopback(t *testing.T) {
+	for _, c := range []struct {
+		name, from, to string
+		ok             bool
+	}{
+		{"https to loopback http", "https://example.com/", "http://127.0.0.1:1/x", false},
+		{"https to loopback http v6", "https://example.com/", "http://[::1]:1/x", false},
+		{"loopback http to loopback http", "http://127.0.0.1:1/", "http://127.0.0.1:2/x", true},
+		{"loopback http to https", "http://127.0.0.1:1/", "https://example.com/", true},
+		{"https to https", "https://example.com/", "https://example.org/", true},
+	} {
+		err := CheckRedirect(req(t, c.to), []*http.Request{req(t, c.from)})
+		if (err == nil) != c.ok {
+			t.Errorf("%s: %v, want ok=%v", c.name, err, c.ok)
+		}
 	}
 }
 

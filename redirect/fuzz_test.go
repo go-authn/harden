@@ -24,27 +24,8 @@ func oracle(host string) bool {
 			return false
 		}
 	}
-	h := strings.ToLower(host)
-	if strings.HasSuffix(h, ".") {
-		h = h[:len(h)-1]
-	}
-	if h == "localhost" {
-		return true
-	}
-	if !strings.HasSuffix(h, ".localhost") || strings.HasPrefix(h, ".") {
-		return false
-	}
-	for _, label := range strings.Split(strings.TrimSuffix(h, ".localhost"), ".") {
-		if label == "" {
-			return false
-		}
-		for _, r := range label {
-			if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz0123456789-_", r) {
-				return false
-			}
-		}
-	}
-	return true
+	// A name is never loopback: RFC 6761 section 6.3, RFC 8252 section 8.3.
+	return false
 }
 
 func FuzzLoopback(f *testing.F) {
