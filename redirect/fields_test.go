@@ -18,9 +18,37 @@ func TestCheckRedirectRefusesURLThatDoesNotRoundTrip(t *testing.T) {
 		"opaque":        {Scheme: "http", Host: "idp.example", Opaque: "//127.0.0.1:9/x"},
 		"opaque only":   {Scheme: "http", Opaque: "//127.0.0.1:9/x"},
 		"host with a /": {Scheme: "http", Host: "idp.example/@127.0.0.1"},
+		// The fields name this machine; the string form names another host.
+		"fields loopback":      {Scheme: "http", Host: "127.0.0.1:9", Opaque: "//other.example/x"},
+		"fields https":         {Scheme: "https", Host: "idp.example", Opaque: "//other.example/x"},
+		"fields loopback, a port that does not parse": {Scheme: "http", Host: "127.0.0.1:9a"},
+		"fields loopback IPv6":{Scheme: "http", Host: "[::1]:9", Opaque: "//other.example/x"},
 	} {
 		if err := hop(prev, next); err == nil {
 			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// roundTrips on its own: the host and the scheme must read back unchanged.
+func TestRoundTripsComparesSchemeAndHost(t *testing.T) {
+	for name, u := range map[string]*url.URL{
+		"host with a path": {Scheme: "http", Host: "idp.example/x"},
+		"host with a ?":    {Scheme: "http", Host: "idp.example?x"},
+		"scheme with a :":  {Scheme: "ht:tp", Host: "idp.example"},
+		"opaque":           {Scheme: "http", Opaque: "//idp.example/x"},
+	} {
+		if err := roundTrips(u); err == nil {
+			t.Errorf("%s: read back as the same value", name)
+		}
+	}
+	for name, u := range map[string]*url.URL{
+		"plain":      {Scheme: "https", Host: "idp.example:443", Path: "/a b", RawQuery: "x=1"},
+		"upper case": {Scheme: "HTTPS", Host: "idp.example"},
+		"ipv6":       {Scheme: "http", Host: "[::1]:8080"},
+	} {
+		if err := roundTrips(u); err != nil {
+			t.Errorf("%s: %v", name, err)
 		}
 	}
 }
