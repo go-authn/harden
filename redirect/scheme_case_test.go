@@ -24,9 +24,11 @@ func TestCheckRedirectDowngradeIgnoresSchemeCase(t *testing.T) {
 
 // An https target in any letter case is not a downgrade from https.
 func TestCheckRedirectHTTPSToHTTPSIgnoresSchemeCase(t *testing.T) {
-	via := []*http.Request{{URL: &url.URL{Scheme: "HTTPS", Host: "idp.example"}}}
-	req := &http.Request{URL: &url.URL{Scheme: "https", Host: "keys.example"}}
-	if err := CheckRedirect(req, via); err != nil {
-		t.Errorf("an https to https hop was refused: %v", err)
+	for _, c := range [][2]string{{"HTTPS", "https"}, {"https", "HTTPS"}, {"HTTPS", "HTTPS"}} {
+		via := []*http.Request{{URL: &url.URL{Scheme: c[0], Host: "idp.example"}}}
+		req := &http.Request{URL: &url.URL{Scheme: c[1], Host: "keys.example"}}
+		if err := CheckRedirect(req, via); err != nil {
+			t.Errorf("a hop from %s to %s was refused: %v", c[0], c[1], err)
+		}
 	}
 }
