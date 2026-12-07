@@ -11,6 +11,9 @@
 - New fuzz target `FuzzCheckRedirectDowngrade` for the https-to-http rule, and
   tests for the field rule. The fuzz oracle lost a loop that could not change
   its result.
+- The `FuzzHTTPSOrLoopback` oracle no longer reports a password that is a word
+  of the fixed error message (such as "host") as echoed: it checks the
+  property with a sentinel password. Test-only; the library is unchanged.
 
 ## v0.4.1
 
