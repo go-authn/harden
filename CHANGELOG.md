@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.4.2
+
+- `CheckRedirect` judges the fields a transport dials (scheme and host of the
+  `url.URL`), not its string form, and refuses a URL whose `String()` does not
+  read back as the same scheme and host. Only refusals are added; a URL built by
+  `url.Parse` is unaffected.
+- New fuzz target `FuzzCheckRedirectDowngrade` for the https-to-http rule, and
+  tests for the field rule. The fuzz oracle lost a loop that could not change
+  its result.
+
 ## v0.4.1
 
 - `CheckRedirect` compares schemes case-insensitively (RFC 3986 section 3.1)
