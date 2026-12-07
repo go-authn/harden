@@ -19,11 +19,6 @@ func oracle(host string) bool {
 		}
 		return a.IsLoopback()
 	}
-	for i := 0; i < len(host); i++ {
-		if host[i] >= 0x80 {
-			return false
-		}
-	}
 	// A name is never loopback: RFC 6761 section 6.3, RFC 8252 section 8.3.
 	return false
 }

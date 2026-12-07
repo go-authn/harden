@@ -38,7 +38,10 @@ func CheckRedirect(req *http.Request, via []*http.Request) error {
 	if req == nil || req.URL == nil {
 		return errors.New("redirect: a redirect with no URL")
 	}
-	if err := HTTPSOrLoopback(req.URL.String()); err != nil {
+	if err := roundTrips(req.URL); err != nil {
+		return err
+	}
+	if err := allowed(strings.ToLower(req.URL.Scheme), req.URL.Hostname()); err != nil {
 		return fmt.Errorf("a redirect leaves https: %w", err)
 	}
 	if n := len(via); n > 0 && via[n-1] != nil && via[n-1].URL != nil &&
@@ -59,16 +62,37 @@ func HTTPSOrLoopback(rawURL string) error {
 	if err != nil {
 		return errors.New("redirect: not a URL")
 	}
-	host := u.Hostname()
+	return allowed(u.Scheme, u.Hostname())
+}
+
+// allowed is the rule on the fields: scheme is lower case, host has no port.
+func allowed(scheme, host string) error {
 	switch {
 	case host == "":
-		return fmt.Errorf("redirect: %q URL without a host", u.Scheme)
-	case u.Scheme == "https":
+		return fmt.Errorf("redirect: %q URL without a host", scheme)
+	case scheme == "https":
 		return nil
-	case u.Scheme == "http" && Loopback(host):
+	case scheme == "http" && Loopback(host):
 		return nil
 	}
-	return fmt.Errorf("redirect: %s://%s is neither https nor loopback", u.Scheme, host)
+	return fmt.Errorf("redirect: %s://%s is neither https nor loopback", scheme, host)
+}
+
+// roundTrips refuses a URL whose string form does not read back as the same
+// scheme and host: the rule is applied to the fields a transport dials, and a
+// value that String and Parse disagree on has no single meaning to judge.
+func roundTrips(u *url.URL) error {
+	if u.Opaque != "" {
+		return errors.New("redirect: a redirect URL with an opaque part")
+	}
+	back, err := url.Parse(u.String())
+	if err != nil {
+		return errors.New("redirect: a redirect URL that does not read back")
+	}
+	if !strings.EqualFold(back.Scheme, u.Scheme) || back.Host != u.Host || back.Opaque != "" {
+		return errors.New("redirect: a redirect URL whose string form differs from its fields")
+	}
+	return nil
 }
 
 // Loopback reports whether host, as [url.URL.Hostname] returns it (no port, no
