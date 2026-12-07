@@ -54,6 +54,22 @@ func TestRoundTripsComparesSchemeAndHost(t *testing.T) {
 	}
 }
 
+// A URL whose string form does not parse again is refused, and the error is
+// the read-back one.
+func TestRoundTripsRefusesStringFormThatDoesNotParse(t *testing.T) {
+	u, err := url.Parse("http://[::%25\xb5]/")
+	if err != nil {
+		t.Skipf("the toolchain refuses this host at parse time: %v", err)
+	}
+	if _, err := url.Parse(u.String()); err == nil {
+		t.Skip("the toolchain reads this string form back")
+	}
+	err = roundTrips(u)
+	if err == nil || err.Error() != "redirect: a redirect URL that does not read back" {
+		t.Errorf("roundTrips = %v, want the read-back refusal", err)
+	}
+}
+
 // Plain well-formed URLs are still judged on their fields.
 func TestCheckRedirectFieldsStillFollowed(t *testing.T) {
 	for _, c := range []struct {
