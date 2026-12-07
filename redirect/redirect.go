@@ -82,6 +82,9 @@ func allowed(scheme, host string) error {
 // scheme and host: the rule is applied to the fields a transport dials, and a
 // value that String and Parse disagree on has no single meaning to judge.
 func roundTrips(u *url.URL) error {
+	if u.Opaque != "" {
+		return errors.New("redirect: a redirect URL with an opaque part")
+	}
 	back, err := url.Parse(u.String())
 	if err != nil {
 		return errors.New("redirect: a redirect URL that does not read back")

@@ -19,10 +19,10 @@ func TestCheckRedirectRefusesURLThatDoesNotRoundTrip(t *testing.T) {
 		"opaque only":   {Scheme: "http", Opaque: "//127.0.0.1:9/x"},
 		"host with a /": {Scheme: "http", Host: "idp.example/@127.0.0.1"},
 		// The fields name this machine; the string form names another host.
-		"fields loopback":      {Scheme: "http", Host: "127.0.0.1:9", Opaque: "//other.example/x"},
-		"fields https":         {Scheme: "https", Host: "idp.example", Opaque: "//other.example/x"},
+		"fields loopback": {Scheme: "http", Host: "127.0.0.1:9", Opaque: "//other.example/x"},
+		"fields https":    {Scheme: "https", Host: "idp.example", Opaque: "//other.example/x"},
 		"fields loopback, a port that does not parse": {Scheme: "http", Host: "127.0.0.1:9a"},
-		"fields loopback IPv6":{Scheme: "http", Host: "[::1]:9", Opaque: "//other.example/x"},
+		"fields loopback IPv6":                        {Scheme: "http", Host: "[::1]:9", Opaque: "//other.example/x"},
 	} {
 		if err := hop(prev, next); err == nil {
 			t.Errorf("%s: accepted", name)
@@ -33,10 +33,11 @@ func TestCheckRedirectRefusesURLThatDoesNotRoundTrip(t *testing.T) {
 // roundTrips on its own: the host and the scheme must read back unchanged.
 func TestRoundTripsComparesSchemeAndHost(t *testing.T) {
 	for name, u := range map[string]*url.URL{
-		"host with a path": {Scheme: "http", Host: "idp.example/x"},
-		"host with a ?":    {Scheme: "http", Host: "idp.example?x"},
-		"scheme with a :":  {Scheme: "ht:tp", Host: "idp.example"},
-		"opaque":           {Scheme: "http", Opaque: "//idp.example/x"},
+		"host with a path":  {Scheme: "http", Host: "idp.example/x"},
+		"host with a ?":     {Scheme: "http", Host: "idp.example?x"},
+		"scheme with a :":   {Scheme: "ht:tp", Host: "idp.example"},
+		"opaque":            {Scheme: "http", Opaque: "//idp.example/x"},
+		"opaque, same host": {Scheme: "http", Host: "127.0.0.1:9", Opaque: "//127.0.0.1:9/x"},
 	} {
 		if err := roundTrips(u); err == nil {
 			t.Errorf("%s: read back as the same value", name)
@@ -79,6 +80,7 @@ func FuzzCheckRedirectDowngrade(f *testing.F) {
 	f.Add("HTTPS", "idp.example", "HTTP", "[::1]", "")
 	f.Add("https", "a.example", "https", "b.example", "")
 	f.Add("http", "127.0.0.1", "http", "idp.example", "//127.0.0.1:9/x")
+	f.Add("http", "127.0.0.1:1", "http", "127.0.0.1:9", "//127.0.0.1:9/x")
 	f.Fuzz(func(t *testing.T, ps, ph, ns, nh, opaque string) {
 		prev := &url.URL{Scheme: ps, Host: ph}
 		next := &url.URL{Scheme: ns, Host: nh, Opaque: opaque}

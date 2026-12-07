@@ -4,8 +4,10 @@
 
 - `CheckRedirect` judges the fields a transport dials (scheme and host of the
   `url.URL`), not its string form, and refuses a URL whose `String()` does not
-  read back as the same scheme and host. Only refusals are added; a URL built by
-  `url.Parse` is unaffected.
+  read back as the same scheme and host, or that carries an opaque part. Only
+  refusals are added; a well-formed URL from `url.Parse` is unaffected, and the
+  rare parsed URL whose `String()` does not parse again (an invalid escape in an
+  IPv6 zone) is refused.
 - New fuzz target `FuzzCheckRedirectDowngrade` for the https-to-http rule, and
   tests for the field rule. The fuzz oracle lost a loop that could not change
   its result.
