@@ -27,11 +27,15 @@ if err := redirect.HTTPSOrLoopback(issuer); err != nil { ... }
 | `Loopback(host) bool` | `host` as `url.URL.Hostname()` returns it. |
 
 `Loopback` accepts an IP literal that is loopback (127.0.0.0/8, `::1`,
-IPv4-mapped `::ffff:127.0.0.1`), and `localhost` or any name under
-`.localhost` (RFC 6761 section 6.3), in any letter case, with or without the
-trailing dot. It never matches a prefix, so `127.evil.example` is refused, as
+IPv4-mapped `::ffff:127.0.0.1`) and nothing else. A name is never loopback,
+`localhost` and `*.localhost` included. RFC 6761 section 6.3 only lets an
+application MAY recognize such names; the refusal is stricter and rests on RFC
+8252 section 8.3, which asks for the IP literal. `Loopback` never matches a
+prefix, so `127.evil.example` is refused, as
 are `0x7f.1`, `127.1`, `2130706433`, an IPv6 zone and the bracketed `[::1]`
 (brackets are URL syntax, not part of a host).
+
+`CheckRedirect` also refuses a hop from https to http, loopback included.
 
 `Loopback` and `HTTPSOrLoopback` are fuzzed against a second reading of the
 RFC; the corpus is committed under `redirect/testdata/fuzz`.
