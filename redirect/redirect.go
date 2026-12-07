@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strings"
 )
 
 // MaxRedirects is how many redirects [CheckRedirect] lets a request follow.
@@ -41,7 +42,7 @@ func CheckRedirect(req *http.Request, via []*http.Request) error {
 		return fmt.Errorf("a redirect leaves https: %w", err)
 	}
 	if n := len(via); n > 0 && via[n-1] != nil && via[n-1].URL != nil &&
-		via[n-1].URL.Scheme == "https" && req.URL.Scheme != "https" {
+		strings.EqualFold(via[n-1].URL.Scheme, "https") && !strings.EqualFold(req.URL.Scheme, "https") {
 		return fmt.Errorf("redirect: a redirect from https to %s://%s downgrades the connection", req.URL.Scheme, req.URL.Hostname())
 	}
 	return nil

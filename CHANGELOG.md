@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.4.1
+
+- `CheckRedirect` compares schemes case-insensitively (RFC 3986 section 3.1)
+  when it applies the https-to-http rule. `url.Parse` lower-cases a scheme, but
+  a hand-built `url.URL` with a previous hop written `HTTPS` slipped past the
+  downgrade check when the target was loopback http. A hop from `https` to
+  `HTTPS` is now followed, as it is the same scheme.
+
 ## v0.4.0
 
 Two behaviour changes in `redirect`, both refusals:
