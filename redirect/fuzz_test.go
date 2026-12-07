@@ -54,7 +54,7 @@ func FuzzHTTPSOrLoopback(f *testing.F) {
 		"https://example.com", "http://localhost:8080/x", "http://127.0.0.1/", "http://[::1]:9/",
 		"http://[::ffff:127.0.0.1]/", "http://127.evil.example/", "http://0x7f.1/", "http://LOCALHOST./",
 		"http://localhost@evil.example/", "http://user@evil.example@localhost/", "https:///x", "",
-		"ftp://localhost/", "http://a.b.localhost/", "http://[::1%25eth0]/", "https://%zz/",
+		"//:host@", "ftp://localhost/", "http://a.b.localhost/", "http://[::1%25eth0]/", "https://%zz/",
 	} {
 		f.Add(s)
 	}
@@ -71,8 +71,16 @@ func FuzzHTTPSOrLoopback(f *testing.F) {
 		if (err == nil) != want {
 			t.Fatalf("HTTPSOrLoopback(%q) = %v, want accepted=%v", raw, err, want)
 		}
-		if pw, ok := u.User.Password(); err != nil && ok && len(pw) > 3 && !strings.Contains(u.Scheme+u.Hostname(), pw) && strings.Contains(err.Error(), pw) {
-			t.Fatalf("the error for %q echoes the password: %v", raw, err)
+		// The error never echoes the password. A fuzzed password can be a word
+		// of the fixed message ("host"), so the property is checked with a
+		// sentinel password that no message contains.
+		if _, ok := u.User.Password(); err != nil && ok {
+			const sentinel = "pw-sentinel-7f3a91"
+			u2 := *u
+			u2.User = url.UserPassword(u.User.Username(), sentinel)
+			if err2 := HTTPSOrLoopback(u2.String()); err2 != nil && strings.Contains(err2.Error(), sentinel) {
+				t.Fatalf("the error for %q echoes the password: %v", raw, err2)
+			}
 		}
 	})
 }
